@@ -11,6 +11,7 @@ const BUNDLES = [
   ['background.js', 'src/background/service-worker.ts'],
   ['content.js', 'src/content/main.ts'],
   ['sidepanel.js', 'src/sidepanel/main.ts'],
+  ['reader.js', 'src/reader/reader.ts'],
 ];
 
 const COPIES = [
@@ -18,6 +19,8 @@ const COPIES = [
   ['content.css', 'src/content/content.css'],
   ['sidepanel.html', 'src/sidepanel/sidepanel.html'],
   ['sidepanel.css', 'src/sidepanel/sidepanel.css'],
+  ['reader.html', 'src/reader/reader.html'],
+  ['reader.css', 'src/reader/reader.css'],
 ];
 
 /** Files the manifest refers to; every one must exist in dist/. */

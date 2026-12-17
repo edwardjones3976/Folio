@@ -81,13 +81,13 @@ describe('source and bundle scan', () => {
   });
 
   it('bundled scripts contain none of them either', () => {
-    for (const entry of ['src/background/service-worker.ts', 'src/content/main.ts', 'src/sidepanel/main.ts']) {
+    for (const entry of ['src/background/service-worker.ts', 'src/content/main.ts', 'src/sidepanel/main.ts', 'src/reader/reader.ts']) {
       assert.deepEqual(scan(entry, bundle(ROOT, join(ROOT, entry))), []);
     }
   });
 
-  it('the panel HTML has no inline script, inline handlers or remote resources', () => {
-    const html = readFileSync(join(ROOT, 'src/sidepanel/sidepanel.html'), 'utf8');
+  for (const view of ['sidepanel', 'reader']) it(`the ${view} HTML has no inline script, inline handlers or remote resources`, () => {
+    const html = readFileSync(join(ROOT, `src/${view}/${view}.html`), 'utf8');
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/);
     assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
     assert.doesNotMatch(html, /\sstyle\s*=/i);

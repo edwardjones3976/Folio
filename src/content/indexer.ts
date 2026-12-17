@@ -1,8 +1,9 @@
-// Live, in-memory index of the open conversation. Nothing here is persisted:
-// message text stays in the content script's memory for the life of the page.
+// Live, in-memory index of the open conversation. Nothing here is persisted.
+// Only an explicit capture request returns the loaded transcript to the panel.
 import type { DiscoveredMessage, SiteAdapter } from '../adapters/types.ts';
 import { messageId, resolveAnchor } from '../shared/anchors.ts';
 import type { AnchorCandidate } from '../shared/anchors.ts';
+import type { BookSource } from '../shared/book.ts';
 import { computeCoverage } from '../shared/coverage.ts';
 import { mergeLoaded } from '../shared/merge.ts';
 import { buildExchanges, exchangeNumbers } from '../shared/outline.ts';
@@ -19,6 +20,7 @@ import type {
   Resolution,
   Snapshot,
 } from '../shared/types.ts';
+import { extractBookText } from './extract.ts';
 
 interface IndexedMessage extends MessageSummary {
   /** Content identity, `role:digest`; identical messages share it. */
@@ -181,7 +183,7 @@ export class LiveIndex {
       this.coverage.statement,
       this.coverage.signals.map((s) => `${s.code}:${s.count ?? ''}`),
       this.known.map(
-        (m) => `${m.key}|${m.rendered ? this.elementId(this.elements.get(m.key)?.element) : '-'}|${m.streaming ? 1 : 0}|${m.headings.length}|${m.branch?.current ?? ''}`,
+        (m) => `${m.key}|${m.rendered ? this.elementId(this.elements.get(m.key)?.element) : '-'}|${m.streaming ? 1 : 0}|${m.headings.length}|${m.branch?.current ?? ''}/${m.branch?.total ?? ''}`,
       ),
     ]);
     const changed = fingerprint !== this.fingerprint;
@@ -238,6 +240,28 @@ export class LiveIndex {
 
   coverageStatement(): string {
     return this.coverage.statement;
+  }
+
+  /** Called immediately after a live refresh. Never include virtualized text or use an older generation. */
+  capture(conversationId: string, revision: number): BookSource {
+    if (this.state !== 'ready' || !this.conversation || this.conversation.id !== conversationId || this.revision !== revision) {
+      throw new Error('The conversation changed. Review the current outline and try again.');
+    }
+    const loaded = [...this.elements.values()];
+    if (loaded.some((m) => m.streaming)) throw new Error('Wait for Claude to finish replying, then try again.');
+    const messages = loaded.map(({ role, element, branch }) => ({ role, text: extractBookText(element), branch }));
+    const empty = messages.filter((m) => !m.text.trim()).length;
+    if (empty === messages.length) throw new Error('No readable messages are loaded to include in a book.');
+    const warnings = this.signals.filter((s) => s.code !== 'no-text').map((s) => s.message);
+    if (empty) warnings.push(`${empty} loaded ${empty === 1 ? 'message has' : 'messages have'} no visible text. Only the positions and speaker labels remain.`);
+    return {
+      conversationId,
+      title: this.conversation.title,
+      capturedAt: new Date().toISOString(),
+      omitted: this.coverage.notRenderedCount,
+      warnings,
+      messages,
+    };
   }
 
   searchDocs(): SearchDoc[] {

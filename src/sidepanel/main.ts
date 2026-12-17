@@ -18,6 +18,7 @@ import {
 import type { Bookmark, Settings } from '../shared/storage.ts';
 import type { JumpResult, MessageAnchor, MessageSummary, Snapshot } from '../shared/types.ts';
 import { renderBookmarks } from './bookmarks-view.ts';
+import { initBookDownload } from './book-download.ts';
 import type { BookmarkCheck } from './bookmarks-view.ts';
 import { TabConnection, UNAVAILABLE_DETAIL, eraseIndexesInAllTabs } from './connection.ts';
 import type { ConnectionState } from './connection.ts';
@@ -101,6 +102,7 @@ function renderStatus(): void {
 
   const details = byId<HTMLDetailsElement>('coverage-details');
   const ready = readySnapshot();
+  byId('make-book').hidden = !ready || ready.coverage.renderedCount === 0;
   details.hidden = !ready;
   const signals = byId('coverage-signals');
   clear(signals);
@@ -391,6 +393,7 @@ async function reindex(): Promise<void> {
 // --- Tabs ------------------------------------------------------------------------
 
 function selectTab(name: TabName, focusTab: boolean): void {
+  window.scrollTo(0, 0);
   for (const tab of TABS) {
     const selected = tab === name;
     const button = byId(`tab-${tab}`);
@@ -453,6 +456,7 @@ const connection = new TabConnection(pinnedTabId(), onConnectionState);
 async function main(): Promise<void> {
   initTabs();
   initSettings(area, forgetIndexes);
+  initBookDownload(connection, readySnapshot, report);
   byId('reindex').addEventListener('click', () => void reindex());
   arrowNavigation(byId('outline-list'), '[data-nav="outline"]');
   arrowNavigation(byId('search-results'), '[data-nav="results"]');

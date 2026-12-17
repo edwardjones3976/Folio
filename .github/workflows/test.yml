@@ -1,0 +1,20 @@
+name: Folio checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and test with synthetic chats in Chrome
+        run: npm test

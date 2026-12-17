@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Folio for claude.ai",
   "short_name": "Folio",
-  "version": "0.1.0",
-  "description": "Outline, jump to, bookmark and search the messages of an open claude.ai conversation. Data stays in your browser.",
+  "version": "0.2.0",
+  "description": "Find answers in Claude chats, then save the loaded text as a private book with chapters, search and offline study notes.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "sidePanel"],
   "background": {

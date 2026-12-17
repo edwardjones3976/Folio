@@ -9,7 +9,16 @@
 </head>
 <body>
   <header class="app-header">
-    <h1 class="app-title">Folio <span class="provider">for claude.ai</span></h1>
+    <div class="masthead">
+      <h1 class="app-title">
+        <svg aria-hidden="true" width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+          <path d="M14 6C10 3 6 3 2 3v15c5 0 9 .5 12 3 3-2.5 7-3 12-3V3c-4 0-8 0-12 3v15"/>
+          <path class="ribbon" d="M18 4v9l2-2 2 1V3z" stroke="none" fill="currentColor"/>
+        </svg>
+        Folio <span class="provider">for claude.ai</span>
+      </h1>
+      <a id="open-reader" href="reader.html" target="_blank" rel="noopener" title="Open a book file in a new tab">Open book</a>
+    </div>
     <p id="conversation-title" class="conversation-title"></p>
   </header>
 
@@ -18,11 +27,11 @@
     <p id="status-text" class="status-text">Connecting to the current tab…</p>
     <p id="action-status" class="action-status"></p>
     <button type="button" id="reindex" hidden>Re-index this page</button>
-    <ul id="feature-chips" class="chips" aria-label="Feature status for this page"></ul>
     <details id="coverage-details" hidden>
-      <summary>Coverage details</summary>
+      <summary>Coverage and feature status</summary>
       <ul id="coverage-signals" class="signals"></ul>
       <p id="coverage-strategy" class="help"></p>
+      <ul id="feature-chips" class="chips" aria-label="Feature status for this page"></ul>
     </details>
   </section>
 
@@ -35,12 +44,13 @@
 
   <main>
     <section role="tabpanel" id="panel-outline" aria-labelledby="tab-outline" tabindex="-1">
+      <p id="outline-summary" class="summary"></p>
       <div class="toolbar">
-        <p id="outline-summary" class="summary"></p>
         <label class="check"><input type="checkbox" id="show-headings"> Show reply headings</label>
+        <button type="button" id="make-book" class="primary" hidden>Save book</button>
       </div>
-      <p class="help">Labels are the first line of each prompt (or reply) and headings from Claude's replies, as written. Up/Down arrows move between entries.</p>
-      <ol id="outline-list" class="outline" aria-label="Conversation outline"></ol>
+      <p class="visually-hidden" id="outline-help">Labels come from the first line of each prompt or reply. Use the Up and Down arrows to move between entries.</p>
+      <ol id="outline-list" class="outline" aria-label="Conversation outline" aria-describedby="outline-help"></ol>
     </section>
 
     <section role="tabpanel" id="panel-search" aria-labelledby="tab-search" tabindex="-1" hidden>
@@ -88,7 +98,8 @@
       </fieldset>
 
       <h2>Stored data</h2>
-      <p class="help">Folio stores only its settings and your bookmarks, in this browser profile (chrome.storage.local). Each bookmark keeps up to 160 characters from the start of the bookmarked message, and content digests of the messages before and after it, so it can be found again. Conversation text is otherwise kept only in memory while the page is open. Nothing is sent anywhere. Erase all also empties what Folio has indexed in open claude.ai tabs.</p>
+      <p class="help">Folio stores settings and bookmarks in this browser profile (chrome.storage.local). Each bookmark keeps up to 160 characters from the start of the message and content digests of the two surrounding messages. Folio keeps the live search index in memory and sends nothing to a server.</p>
+      <p class="help">Save book downloads conversation text to a separate file. Erase all clears browser records and the index in open claude.ai tabs. To remove saved books, delete the files yourself.</p>
       <div class="row">
         <button type="button" id="inspect-refresh">Show stored data</button>
         <button type="button" id="export-data">Download stored data (JSON)</button>
@@ -113,10 +124,21 @@
         <thead><tr><th scope="col">Feature</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
         <tbody id="feature-table"></tbody>
       </table>
-      <p class="help">Statuses: working, partial, blocked, not_implemented. Checked by automated tests against synthetic pages modelled on claude.ai; not verified on live claude.ai.</p>
+      <p class="help">Automated tests use synthetic pages modelled on claude.ai. Live claude.ai remains unverified.</p>
     </section>
   </main>
 
+  <dialog id="book-confirm" aria-labelledby="save-heading" aria-describedby="book-scope book-privacy">
+    <h2 id="save-heading">Save a private book?</h2>
+    <strong id="save-title"></strong>
+    <p id="book-scope"></p>
+    <p id="book-privacy">The unencrypted JSON file includes the chat ID, title and loaded message text. It omits files, images, other versions and unloaded messages. Formatting may change. Delete the file separately from Folio’s browser data.</p>
+    <p>Choose Open book to read the file offline.</p>
+    <div class="row">
+      <button type="button" id="cancel-book" autofocus>Cancel</button>
+      <button type="button" id="confirm-book" class="primary">Download book</button>
+    </div>
+  </dialog>
   <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

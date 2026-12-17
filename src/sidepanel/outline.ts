@@ -35,13 +35,14 @@ function exchangeItem(exchange: Exchange, showHeadings: boolean, actions: Outlin
   jump.addEventListener('click', () => actions.jump(first, description));
 
   const target = bookmarkTarget(exchange);
+  const bookmarkLabel = `Bookmark ${target?.role === 'assistant' ? "Claude's reply" : 'the prompt'} in exchange ${exchange.number}`;
   const bookmark = target
     ? h('button', {
         type: 'button',
         class: 'icon-button bookmark-add',
-        'aria-label': `Bookmark ${target.role === 'assistant' ? "Claude's reply" : 'the prompt'} in exchange ${exchange.number}`,
-        title: 'Bookmark',
-        text: '☆',
+        'aria-label': bookmarkLabel,
+        title: bookmarkLabel,
+        text: '\u2606',
         'data-nav-id': `b${exchange.number}`,
       })
     : null;

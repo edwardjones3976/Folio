@@ -6,6 +6,7 @@ import { after, before, describe, it } from 'node:test';
 import { FIXTURES, fixtureHtmlForPath, fixtureId, fixtureUrl } from '../../fixtures/claude/index.ts';
 import type { FixtureName } from '../../fixtures/claude/index.ts';
 import { NEEDLE_EXCHANGE, NEEDLE_PHRASE } from '../../fixtures/claude/long.ts';
+import type { BookSource } from '../../src/shared/book.ts';
 import type { SearchResult } from '../../src/shared/search.ts';
 import type { MessageAnchor, Resolution, Snapshot } from '../../src/shared/types.ts';
 import { bundle } from '../../src/tools/bundle.mjs';
@@ -459,6 +460,66 @@ describe('outline and search clicks follow live identity, not anchors (synthetic
   });
 });
 
+describe('opt-in book capture (synthetic)', () => {
+  const capture = (s: Snapshot) => call<BookSource>('capture', s.conversation!.id, s.revision);
+
+  it('keeps Unicode and code indentation, excluding controls, hidden content and drafts', async () => {
+    await open('loaded');
+    const code = 'def hello():\n    print("👩‍💻")\n\t# café\n';
+    await page.evaluate((example: string) => {
+      const block = document.querySelector('pre code')!;
+      block.textContent = example;
+      document.querySelector('h2')!.replaceChildren(
+        ...['Water', ' ', 'needs'].map((textContent) => Object.assign(document.createElement('span'), { textContent })),
+      );
+      for (const markup of ['hidden', 'aria-hidden', 'contenteditable', 'form', 'display', 'role']) {
+        const excluded = document.createElement(markup === 'form' ? 'form' : 'span');
+        if (markup === 'display') excluded.style.display = 'none';
+        else excluded.setAttribute(markup, markup === 'role' ? 'textbox' : 'true');
+        excluded.textContent = 'PRIVATE';
+        block.append(excluded);
+      }
+      document.querySelectorAll('[data-test-render-count]')[2]!.setAttribute('hidden', '');
+    }, code);
+    const s = await call<Snapshot>('snapshot');
+    assert.ok(!('text' in s.messages[1]!));
+    const source = await capture(s);
+    assert.equal(source.messages.length, 12);
+    assert.equal(source.omitted, 0);
+    assert.ok(source.messages[1]!.text.endsWith(code));
+    assert.match(source.messages[1]!.text, /\nWater needs\n/);
+    assert.match(source.messages[5]!.text, /Spring\t20\nSummer\t35/);
+    assert.equal(source.messages[2]!.text, '');
+    assert.ok(source.warnings.some((w) => w.includes('no visible text')));
+    assert.doesNotMatch(JSON.stringify(source), /PRIVATE|DRAFT-COMPOSER|fixture-password|Copy|Retry|Send/);
+  });
+
+  it('rejects a different chat, a stale outline, streaming replies and a page without text', async () => {
+    await open('edge');
+    const s = await call<Snapshot>('snapshot');
+    await assert.rejects(call('capture', fixtureId('loaded'), s.revision), /conversation changed/);
+    await assert.rejects(capture(s), /finish replying/);
+    await page.evaluate(() => document.getElementById('streaming-reply')!.setAttribute('data-is-streaming', 'false'));
+    await assert.rejects(capture(s), /conversation changed/);
+    const ready = await call<Snapshot>('snapshot');
+    const source = await capture(ready);
+    assert.ok(source.messages[1]!.text.includes('<img src=x onerror='));
+    assert.doesNotMatch(JSON.stringify(source), /EDITING-PROMPT-TEXT/);
+    await page.evaluate(() => document.getElementById('conversation')!.setAttribute('aria-hidden', 'true'));
+    await assert.rejects(capture(ready), /No readable messages/);
+  });
+
+  it('retains shown versions, warns of alternatives and refuses an outdated version count', async () => {
+    await open('branched');
+    const s = await call<Snapshot>('snapshot');
+    const source = await capture(s);
+    assert.deepEqual(source.messages[2]!.branch, { current: 2, total: 3 });
+    assert.ok(source.warnings.some((w) => w.includes('other versions')));
+    await page.evaluate(() => { document.getElementById('prompt-version-label')!.textContent = '2 / 4'; });
+    await assert.rejects(capture(s), /conversation changed/);
+  });
+});
+
 describe('layout drift and unsupported pages (synthetic)', () => {
   it('falls back to CSS class names and reports that as partial', async () => {
     await open('drifted');
@@ -514,6 +575,11 @@ describe('long conversation (synthetic, 500 messages)', () => {
     assert.equal(after.coverage.renderedCount, 300);
     assert.equal(after.coverage.notRenderedCount, 200);
     assert.equal(after.coverage.level, 'partial');
+    const source = await call<BookSource>('capture', after.conversation!.id, after.revision);
+    assert.equal(source.messages.length, 300);
+    assert.equal(source.omitted, 200);
+    assert.ok(source.messages[0]!.text.startsWith(after.messages[200]!.excerpt.slice(0, 20)));
+    assert.ok(!source.messages.some((m) => m.text.includes('Step 6:')));
     const located = await call<{ resolution: Resolution }>('locate', early);
     assert.equal(located.resolution.status, 'unresolved');
     assert.equal(located.resolution.status === 'unresolved' && located.resolution.reason, 'not-loaded');

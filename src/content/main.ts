@@ -8,6 +8,7 @@
 // - "Erase all Folio data" empties the in-memory index, including messages seen
 //   earlier; it stays empty until the user re-indexes or the page path changes.
 import { claudeAdapter } from '../adapters/claude.ts';
+import { checkSize } from '../shared/book.ts';
 import { ERASE_INDEX, PING, PORT_NAME, isPanelRequest } from '../shared/protocol.ts';
 import type { ContentPush, ContentReply, PanelRequest, PingReply } from '../shared/protocol.ts';
 import { search } from '../shared/search.ts';
@@ -215,6 +216,18 @@ function handle(port: chrome.runtime.Port, request: PanelRequest): void {
   if (request.type !== 'go' && request.type !== 'anchor-for' && refreshIndex()) broadcast();
   const isErased = erased();
   switch (request.type) {
+    case 'capture': {
+      if (isErased) {
+        reply(port, { type: 'error', requestId, message: ERASED_NOTE });
+        return;
+      }
+      const source = index.capture(request.conversationId, request.revision);
+      // Reject an oversized transcript here, before it can overflow the port.
+      // The panel checks the final size again after adding chapter titles.
+      checkSize(JSON.stringify(source));
+      reply(port, { type: 'capture', requestId, source });
+      return;
+    }
     case 'jump': {
       // A stored bookmark: resolved by its anchor.
       const result = isErased

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Folio · Book reader</title>
+  <link rel="stylesheet" href="reader.css">
+  <script src="reader.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <svg aria-hidden="true" width="32" height="28" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M14 6C10 3 6 3 2 3v15c5 0 9 .5 12 3 3-2.5 7-3 12-3V3c-4 0-8 0-12 3v15"/>
+        <path class="ribbon" d="M18 4v9l2-2 2 1V3z" stroke="none" fill="currentColor"/>
+      </svg> Folio
+    </div>
+    <nav id="modes" aria-label="Reading view" hidden>
+      <button id="book-view" aria-pressed="true">Book</button>
+      <button id="conversation-view" aria-pressed="false">Conversation</button>
+      <button id="study-view" aria-pressed="false">Study</button>
+    </nav>
+    <div class="tools">
+      <input type="file" id="book-file" accept=".json,application/json" hidden>
+      <button id="open-file">Open book</button>
+      <button id="save-copy" class="primary" hidden>Save copy</button>
+      <button id="export" hidden>Export HTML</button>
+    </div>
+  </header>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <main id="welcome">
+    <div class="cover" aria-hidden="true"><span>F</span><i></i></div>
+    <div>
+      <p class="eyebrow">Offline reader</p>
+      <h1>Return to the answer.</h1>
+      <p>Open a Folio book to read the exchanges, group them into chapters and keep notes beside the words you saved.</p>
+      <div class="tools">
+        <button class="primary" id="choose">Choose a .folio.json file</button>
+        <button id="sample">Read a sample</button>
+      </div>
+      <p class="muted">Start in the Folio side panel on a Claude chat and choose <strong>Save book</strong>. This reader opens one file at a time, entirely on your device.</p>
+    </div>
+  </main>
+  <main id="workspace" hidden>
+    <aside id="rail" aria-label="Book navigation">
+      <span class="eyebrow" id="source-label"></span>
+      <h1 id="book-title" dir="auto"></h1>
+      <details id="source">
+        <summary id="scope"></summary>
+        <div id="source-details"></div>
+      </details>
+      <div class="find">
+        <input type="search" id="query" placeholder="Search this book" aria-label="Search text and notes" maxlength="200" autocomplete="off" spellcheck="false">
+        <select id="speaker" aria-label="Filter by speaker"><option value="">Both speakers</option><option value="assistant">Claude</option><option value="human">You</option></select>
+      </div>
+      <p class="eyebrow" id="list-label" aria-live="polite">Contents</p>
+      <nav id="chapters" aria-labelledby="list-label"></nav>
+    </aside>
+    <section class="paper" aria-labelledby="heading">
+      <div class="row">
+        <span class="eyebrow" id="counter"></span>
+        <button id="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
+      </div>
+      <h2 id="heading" tabindex="-1" dir="auto"></h2>
+      <div class="tools" id="edit-chapter">
+        <button id="rename">Rename chapter</button>
+        <button id="merge">Merge with previous</button>
+        <button id="split">Start a chapter here</button>
+      </div>
+      <div id="reading"></div>
+      <nav class="row" id="pager" aria-label="Turn pages">
+        <button id="prev">← Previous</button>
+        <span id="page-number"></span>
+        <button id="next">Next →</button>
+      </nav>
+      <footer>Use Save copy to keep edits in a new file. Changes stay in this tab until you download them.</footer>
+    </section>
+  </main>
+  <dialog id="edit" aria-labelledby="edit-label">
+    <form method="dialog" id="editor">
+      <label class="eyebrow" id="edit-label" for="value"></label>
+      <textarea id="value" rows="5" spellcheck="false" autofocus></textarea>
+      <div class="tools"><button type="button" id="cancel">Cancel</button><button class="primary" type="submit">Apply</button></div>
+    </form>
+  </dialog>
+  <dialog id="html-dialog" aria-labelledby="html-label">
+    <h2 id="html-label">Export a reading copy</h2>
+    <p>The HTML file includes the chat text, chapter titles and source details. Keep the JSON book for editing.</p>
+    <label><input type="checkbox" id="include-notes"> Include notes and stars</label>
+    <div class="tools"><button id="cancel-export">Cancel</button><button class="primary" id="export-html">Download HTML</button></div>
+  </dialog>
+</body>
+</html>

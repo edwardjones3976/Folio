@@ -2,10 +2,13 @@
 // side panel (opened as a tab pinned to the fixture tab) against synthetic
 // claude.ai fixtures served at https://claude.ai/... with no network access.
 import assert from 'node:assert/strict';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fixtureHtmlForPath, fixtureId, fixtureUrl } from '../../fixtures/claude/index.ts';
 import type { FixtureName } from '../../fixtures/claude/index.ts';
 import { NEEDLE_EXCHANGE, NEEDLE_PHRASE } from '../../fixtures/claude/long.ts';
+import { parseBook } from '../../src/shared/book.ts';
 import type { JumpResult, Snapshot } from '../../src/shared/types.ts';
 import { build } from '../../src/tools/build.mjs';
 import { Browser, sleep } from './cdp.ts';
@@ -113,6 +116,97 @@ describe('installation', () => {
       'panel behavior',
     );
     assert.equal(behavior.openPanelOnActionClick, true);
+  });
+});
+
+describe('portable books (synthetic)', () => {
+  // Chrome writes real files inside its disposable profile. Separate folders
+  // allow a revised copy to have exactly the same name as the initial book.
+  async function download(folder: string, save: () => Promise<unknown>): Promise<string> {
+    const dir = join(browser.profileDir, folder);
+    mkdirSync(dir);
+    await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dir, eventsEnabled: true });
+    let complete = false;
+    const off = browser.on(({ method, params }) => {
+      if (method === 'Browser.downloadProgress' && params?.state === 'completed') complete = true;
+    });
+    try {
+      await save();
+      const deadline = Date.now() + 10_000;
+      while (!complete && Date.now() < deadline) await sleep(50);
+      assert.ok(complete, `No completed download for ${folder}`);
+      const files = readdirSync(dir);
+      assert.equal(files.length, 1);
+      assert.match(files[0]!, /\.json$/);
+      return join(dir, files[0]!);
+    } finally {
+      off();
+      await browser.send('Browser.setDownloadBehavior', { behavior: 'default' });
+    }
+  }
+
+  async function openFile(reader: Page, file: string): Promise<void> {
+    const { root } = await reader.send('DOM.getDocument') as { root: { nodeId: number } };
+    const { nodeId } = await reader.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#book-file' });
+    await reader.send('DOM.setFileInputFiles', { nodeId, files: [file] });
+  }
+
+  it('saves only on confirmation, reads and edits offline, and keeps the current book if a damaged file is chosen', async () => {
+    await waitPanel(() => document.querySelector('#make-book:not([hidden])'), [], 'book action');
+    const before = await stored();
+    const original = await download('first-book', async () => {
+      await click('#make-book');
+      await waitPanel(() => !!document.querySelector('dialog[open] #confirm-book'), [], 'save confirmation');
+      await panel.press('Escape');
+      await waitPanel(() => !document.querySelector('dialog[open]'), [], 'save cancelled');
+      assert.deepEqual(readdirSync(join(browser.profileDir, 'first-book')), []);
+      await click('#make-book');
+      await click('#confirm-book');
+    });
+    const book = await parseBook(readFileSync(original, 'utf8'));
+    assert.equal(book.source.conversationId, fixtureId('loaded'));
+    assert.equal(book.source.messages.length, 12);
+    assert.deepEqual(book.notes, []);
+    assert.match(book.source.messages[1]!.text, /total_flow_l_per_h = emitters \* 2/);
+    assert.doesNotMatch(JSON.stringify(book), /DRAFT-COMPOSER-TEXT|fixture-password|sidebar entry|Retry/);
+
+    const reader = await browser.newPage();
+    const readerUrl = `chrome-extension://${extensionId}/reader.html`;
+    const study = async () => {
+      await reader.evaluate(() => document.getElementById('study-view')!.click());
+      assert.equal(await reader.evaluate(() => document.querySelector('#reading [data-index="1"] .prose')?.textContent), book.source.messages[1]!.text);
+      assert.equal(await reader.evaluate(() => document.querySelector('#reading [data-index="1"] button.star')?.getAttribute('aria-pressed')), 'true');
+    };
+    try {
+      await recordNetwork(reader);
+      await reader.goto(readerUrl);
+      await openFile(reader, original);
+      await reader.waitFor(() => document.querySelectorAll('#chapters button').length === 6, [], 10_000, 'six chapters');
+      assert.equal(await reader.evaluate(() => document.getElementById('book-title')?.textContent), TITLES.loaded);
+      await reader.evaluate(() => document.querySelector<HTMLButtonElement>('#reading [data-index="1"] button.star')!.click());
+      await study();
+      const edited = await download('edited-book', () => reader.evaluate(() => document.getElementById('save-copy')!.click()));
+      const revised = await parseBook(readFileSync(edited, 'utf8'));
+      assert.equal(revised.digest, book.digest);
+      assert.deepEqual(revised.source, book.source);
+      assert.deepEqual(revised.notes, [{ index: 1, text: '', starred: true }]);
+
+      await reader.goto(readerUrl);
+      await openFile(reader, edited);
+      await reader.waitFor(() => document.querySelectorAll('#chapters button').length === 6, [], 10_000, 'reopened copy');
+      await study();
+      const damaged = join(browser.profileDir, 'damaged.folio.json');
+      writeFileSync(damaged, JSON.stringify({ ...revised, source: { ...revised.source, title: 'Changed' } }));
+      await openFile(reader, damaged);
+      await reader.waitFor(() => /failed|invalid|could not|cannot|mismatch|damaged/i.test(document.getElementById('notice')!.textContent!), [], 10_000, 'damaged book warning');
+      assert.equal(await reader.evaluate(() => document.getElementById('book-title')?.textContent), TITLES.loaded);
+      await study();
+      assert.deepEqual(await stored(), before);
+      assert.deepEqual(extensionRequests, []);
+    } finally {
+      await reader.close();
+      await panel.send('Page.bringToFront');
+    }
   });
 });
 

@@ -50,7 +50,8 @@ describe('feature statuses', () => {
   });
 
   it('declare unbuilt work as not_implemented rather than offering controls for it', () => {
-    assert.equal(STATIC_FEATURES.find((f) => f.id === 'archive')?.status, 'not_implemented');
+    assert.equal(STATIC_FEATURES.find((f) => f.id === 'other-sites')?.status, 'not_implemented');
+    assert.equal(STATIC_FEATURES.find((f) => f.id === 'archive')?.status, 'partial');
     assert.equal(STATIC_FEATURES.find((f) => f.id === 'chapters')?.status, 'partial');
   });
 });

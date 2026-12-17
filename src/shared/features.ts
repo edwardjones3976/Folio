@@ -15,7 +15,7 @@ export const STATIC_FEATURES: readonly FeatureReport[] = [
     id: 'chapters',
     name: 'Chapters',
     status: 'partial',
-    detail: 'The outline groups messages into exchanges and lists headings found in replies. Topic detection and user-edited chapters are not built.',
+    detail: 'Books start with one chapter per exchange. Rename, merge or split chapters in the reader. Automatic topic grouping is not available.',
   },
   {
     id: 'settings',
@@ -25,9 +25,9 @@ export const STATIC_FEATURES: readonly FeatureReport[] = [
   },
   {
     id: 'archive',
-    name: 'Conversation archive, book view and export',
-    status: 'not_implemented',
-    detail: 'Planned for a later release (P1). Folio does not save conversation text, except the short excerpt kept with each bookmark.',
+    name: 'Portable books and offline reader',
+    status: 'partial',
+    detail: 'Save loaded text to a local book file. Read, search, annotate and export HTML offline. Files omit attachments and unseen versions. Completeness is unverified.',
   },
   {
     id: 'other-sites',

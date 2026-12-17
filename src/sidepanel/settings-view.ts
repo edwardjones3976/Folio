@@ -105,7 +105,7 @@ export function initSettings(area: StorageAreaLike, forgetIndexes: () => Promise
     pendingErase = kind;
     byId('erase-question').textContent =
       kind === 'all'
-        ? 'Erase all Folio data (bookmarks, settings, and what Folio has indexed in open claude.ai tabs) from this browser? This cannot be undone.'
+        ? 'Erase bookmarks, settings and all open Claude indexes? This cannot be undone. Close reader tabs and delete downloaded files separately.'
         : 'Erase all bookmarks from this browser? This cannot be undone.';
     confirm.hidden = false;
     byId('erase-confirm-no').focus();

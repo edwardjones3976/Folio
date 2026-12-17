@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import type { DiscoveredMessage, SiteAdapter } from '../../src/adapters/types.ts';
 import { LiveIndex } from '../../src/content/indexer.ts';
 import type { Targeted } from '../../src/content/indexer.ts';
+import { isPanelRequest } from '../../src/shared/protocol.ts';
 import { digest } from '../../src/shared/text.ts';
 import type { MessageAnchor, Resolution, Role } from '../../src/shared/types.ts';
 
@@ -45,6 +46,29 @@ function go(index: LiveIndex, key: string, revision: number): Targeted | null {
 }
 
 const navigates = (r: Resolution) => r.status === 'exact' || r.status === 'changed';
+
+describe('book capture request', () => {
+  it('requires a conversation ID and a specific revision', () => {
+    const request = { type: 'capture', requestId: 1, conversationId: CONV, revision: 2 };
+    assert.ok(isPanelRequest(request));
+    assert.equal(isPanelRequest({ ...request, conversationId: '../other' }), false);
+    assert.equal(isPanelRequest({ ...request, revision: undefined }), false);
+    assert.equal(isPanelRequest({ ...request, revision: '2' }), false);
+  });
+
+  it('refuses the wrong conversation, stale revision, streaming reply or cleared index before copying any text', () => {
+    const { index, state } = page([msg('human', 'Prompt'), msg('assistant', 'In progress', element(), true)]);
+    const { revision } = index.snapshot();
+    assert.throws(() => index.capture('another-chat', revision), /conversation changed/);
+    assert.throws(() => index.capture(CONV, revision), /finish replying/);
+    state.messages[1] = msg('assistant', 'Ready.');
+    index.refresh();
+    assert.throws(() => index.capture(CONV, revision), /conversation changed/);
+    const now = index.snapshot().revision;
+    index.clear();
+    assert.throws(() => index.capture(CONV, now), /conversation changed/);
+  });
+});
 
 describe('LiveIndex: a one-sided match is never exact (review finding 1)', () => {
   it('the review probe: anchors saved while only the later "Continue"/"Done." exchange was known do not resolve to the earlier one', () => {

@@ -1,8 +1,8 @@
 {
   "name": "folio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Folio P0 for claude.ai: conversation outline, exact jump, bookmarks and local lexical search (Chrome Manifest V3 extension).",
+  "description": "Local navigation for claude.ai and a portable reader for conversation books.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {

@@ -17,6 +17,10 @@ const index = new LiveIndex(claudeAdapter, document, location);
     index.refresh();
     return index.snapshot();
   },
+  capture: (conversationId: string, revision: number) => {
+    index.refresh();
+    return index.capture(conversationId, revision);
+  },
   discover: () =>
     claudeAdapter.discover(document).messages.map((m) => ({
       role: m.role,
