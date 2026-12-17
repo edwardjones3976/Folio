@@ -82,6 +82,8 @@
 :root[data-text-size="larger"] { font-size: 19px; }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+dialog { overflow-wrap: anywhere; }
 html { scroll-padding-top: 3.25rem; }
 
 body {

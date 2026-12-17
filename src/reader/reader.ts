@@ -166,15 +166,15 @@ function drawContents(): void {
 query.oninput = speaker.onchange = () => drawContents();
 arrowNavigation(list, 'button');
 
-function edit(label: string, original: string, max: number, apply: (text: string) => void): void {
+function edit(label: string, original: string, kind: 'chapter' | 'note', apply: (text: string) => void): void {
   byId('edit-label').textContent = label;
-  value.maxLength = max;
+  value.maxLength = kind === 'chapter' ? TITLE_MAX : NOTE_MAX;
   value.value = original;
   value.setCustomValidity('');
   value.oninput = () => value.setCustomValidity('');
   byId<HTMLFormElement>('editor').onsubmit = (event) => {
     event.preventDefault();
-    if (max === TITLE_MAX && !value.value.trim()) {
+    if (kind === 'chapter' && !value.value.trim()) {
       value.setCustomValidity('Give the chapter a title.');
       value.reportValidity();
       return;
@@ -200,14 +200,14 @@ function changeChapter(): void {
 
 byId('rename').onclick = () => {
   const chapter = book.chapters[pages[page]!.chapter]!;
-  edit('Chapter title', chapter.title, TITLE_MAX, (title) => {
+  edit('Chapter title', chapter.title, 'chapter', (title) => {
     chapter.title = title.trim();
     changeChapter();
   });
 };
 byId('split').onclick = () => {
   const { start, chapter } = pages[page]!;
-  edit('New chapter title', '', TITLE_MAX, (title) => {
+  edit('New chapter title', '', 'chapter', (title) => {
     book.chapters.splice(chapter + 1, 0, { start, title: title.trim() });
     changeChapter();
   });
@@ -235,7 +235,7 @@ function message(index: number, pageIndex: number, note?: Book['notes'][number])
   const star = h('button', { class: 'star plain', 'aria-pressed': String(starred), 'aria-label': 'Star message ' + (index + 1), text: starred ? '★' : '☆' });
   star.onclick = () => annotate(index, note?.text ?? '', !starred, 'star');
   const write = h('button', { class: 'write plain', text: note?.text ? 'Edit note' : 'Add note' });
-  write.onclick = () => edit('Your note · clear to remove', note?.text ?? '', NOTE_MAX,
+  write.onclick = () => edit('Your note · clear to remove', note?.text ?? '', 'note',
     (text) => annotate(index, text, starred, 'write'));
   const source = h('button', { class: 'plain', text: 'Page ' + (pageIndex + 1) });
   source.onclick = () => go(pageIndex, index);

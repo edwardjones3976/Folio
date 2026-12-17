@@ -5,12 +5,13 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { fixtureHtmlForPath, fixtureId, fixtureUrl } from '../../fixtures/claude/index.ts';
 import type { FixtureName } from '../../fixtures/claude/index.ts';
 import { NEEDLE_EXCHANGE, NEEDLE_PHRASE } from '../../fixtures/claude/long.ts';
 import { parseBook } from '../../src/shared/book.ts';
 import type { JumpResult, Snapshot } from '../../src/shared/types.ts';
-import { build } from '../../src/tools/build.mjs';
+import { build, DIST } from '../../src/tools/build.mjs';
 import { Browser, sleep } from './cdp.ts';
 import type { Page, Session } from './cdp.ts';
 
@@ -120,6 +121,67 @@ describe('installation', () => {
 });
 
 describe('portable books (synthetic)', () => {
+  async function preview(target: Page, name: string, width: number): Promise<void> {
+    await target.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    try {
+      assert.ok(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflows at ${width}px`);
+      if (process.env.FOLIO_SCREENSHOTS === '1') {
+        const { data } = await target.send('Page.captureScreenshot', { format: 'png' });
+        mkdirSync('evidence', { recursive: true });
+        writeFileSync(`evidence/preview-${name}.png`, Buffer.from(String(data), 'base64'));
+      }
+    } finally {
+      await target.send('Emulation.clearDeviceMetricsOverride');
+    }
+  }
+
+  it('reads the sample from disk and keeps chapters and notes separate from the transcript', async () => {
+    const reader = await browser.newPage();
+    const press = (id: string) => reader.evaluate((id: string) => document.getElementById(id)!.click(), id);
+    const setText = (id: string, text: string) => reader.evaluate((id: string, text: string) => {
+      const field = document.getElementById(id) as HTMLInputElement;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+    }, id, text);
+    const apply = async (text: string) => {
+      await setText('value', text);
+      await reader.evaluate(() => document.querySelector<HTMLFormElement>('#editor')!.requestSubmit());
+      await reader.waitFor(() => !document.querySelector<HTMLTextAreaElement>('#value')!.value);
+    };
+    try {
+      await reader.goto(pathToFileURL(join(DIST, 'reader.html')).href);
+      await preview(reader, 'welcome', 1200);
+      await press('sample');
+      await reader.waitFor(() => document.querySelectorAll('#chapters button').length === 4);
+      await preview(reader, 'book', 1280);
+      await preview(reader, 'narrow', 360);
+      await press('next');
+      await press('split');
+      await apply('Window bounds');
+      assert.equal(await reader.evaluate(() => document.querySelectorAll('#chapters button').length), 5);
+      await press('rename');
+      await apply('Shrinking the window');
+      assert.equal(await reader.evaluate(() => document.querySelector('#heading')?.textContent), 'Shrinking the window');
+      await reader.evaluate(() => document.querySelector<HTMLButtonElement>('#message-3 .write')!.click());
+      await apply('<b>trace this</b>');
+      await press('study-view');
+      assert.equal(await reader.evaluate(() => document.querySelector('.note b')), null);
+      assert.match(await reader.evaluate<string>(() => document.querySelector('.note')!.textContent), /<b>trace this<\/b>/);
+      await press('conversation-view');
+      assert.equal(await reader.evaluate(() => document.querySelectorAll('#reading article').length), 10);
+      assert.equal(await reader.evaluate(() => document.querySelector('.note')), null);
+      await setText('query', '"trace this"');
+      await reader.evaluate(() => document.querySelector<HTMLButtonElement>('.hit')!.click());
+      assert.equal(await reader.evaluate(() => document.activeElement?.id), 'message-3');
+      await press('export');
+      assert.equal(await reader.evaluate(() => document.querySelector<HTMLInputElement>('#include-notes')!.checked), false);
+      await press('cancel-export');
+    } finally {
+      await reader.close();
+      await panel.send('Page.bringToFront');
+    }
+  });
+
   // Chrome writes real files inside its disposable profile. Separate folders
   // allow a revised copy to have exactly the same name as the initial book.
   async function download(folder: string, save: () => Promise<unknown>): Promise<string> {
@@ -153,6 +215,7 @@ describe('portable books (synthetic)', () => {
 
   it('saves only on confirmation, reads and edits offline, and keeps the current book if a damaged file is chosen', async () => {
     await waitPanel(() => document.querySelector('#make-book:not([hidden])'), [], 'book action');
+    await preview(panel, 'outline', 320);
     const before = await stored();
     const original = await download('first-book', async () => {
       await click('#make-book');
