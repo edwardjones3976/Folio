@@ -3,6 +3,7 @@ import { MAX_BOOK_BYTES, parseBook, serializeBook } from '../shared/book.ts';
 import type { Book } from '../shared/book.ts';
 import { download } from '../shared/download.ts';
 import { readingHtml } from '../shared/reading-export.ts';
+import { parseQuery } from '../shared/search.ts';
 import { NOTE_MAX, TITLE_MAX } from '../shared/storage.ts';
 import { arrowNavigation, byId, formatDate, h } from '../sidepanel/dom.ts';
 import { findMessages, paginate } from './pages.ts';
@@ -58,7 +59,8 @@ async function openBook(load: () => Promise<Book>): Promise<void> {
     const { source } = book;
     byId('source-label').textContent = source.conversationId === 'folio-example' ? 'Sample book' : 'Claude · Local book';
     byId('book-title').textContent = source.title;
-    byId('scope').textContent = `${source.messages.length} messages · ${source.omitted || source.warnings.length ? 'Partial' : 'Loaded text only'}`;
+    const coverage = source.omitted || source.warnings.length ? 'Partial' : 'Loaded text only';
+    byId('scope').textContent = `${source.messages.length} messages · ${source.conversationId === 'folio-example' ? 'Example' : coverage}`;
     byId<HTMLDetailsElement>('source').open = false;
     byId('source-details').replaceChildren(
       h('p', { text: 'Completeness is unverified. Text and spacing may differ from the page. No files, images or alternative versions.' }),
@@ -129,6 +131,21 @@ function go(next: number, target?: number): void {
   show('book', target);
 }
 
+/** Locate just the first term in the original whitespace, even in long code blocks. */
+function revealTerm(index: number, inNote: boolean): void {
+  const term = parseQuery(query.value)[0];
+  if (!term) return;
+  const block = byId('message-' + index).querySelector(inNote ? '.note' : '.prose');
+  const node = block?.lastChild;
+  if (!(node instanceof Text)) return;
+  const pattern = term.split(' ').map((word) => word.replace(/[.*+?^${}()[\]\\|]/g, '\\$&')).join('\\s+');
+  const match = new RegExp(pattern, 'iu').exec(node.data);
+  if (!match) return;
+  const mark = h('mark', { text: match[0] });
+  node.replaceWith(node.data.slice(0, match.index), mark, node.data.slice(match.index + match[0].length));
+  mark.scrollIntoView({ block: 'center' });
+}
+
 function drawContents(): void {
   const entries = document.createDocumentFragment();
   const label = byId('list-label');
@@ -140,7 +157,10 @@ function drawContents(): void {
       const button = h('button', { class: 'hit' },
         h('small', { text: `Page ${match.page + 1} · ${role}${match.note ? ' · Note' : ''}` }),
         h('span', { text: match.excerpt, dir: 'auto' }));
-      button.onclick = () => go(match.page, match.index);
+      button.onclick = () => {
+        go(match.page, match.index);
+        revealTerm(match.index, match.note);
+      };
       entries.append(button);
     }
   } else {

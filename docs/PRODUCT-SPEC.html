@@ -1,14 +1,56 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FOLIO — Product and Engineering Contract v1</title>
-<style>:root{color-scheme:light dark;font:16px/1.55 system-ui,Arial,sans-serif}body{max-width:1000px;margin:auto;padding:32px 18px}h1,h2,h3{line-height:1.2}h2{margin-top:2em;border-top:1px solid #8885;padding-top:1em}table{width:100%;border-collapse:collapse}td,th{border:1px solid #8886;padding:.5em;text-align:left;vertical-align:top}code,pre{background:#8882;padding:.15em .3em}pre{white-space:pre-wrap;padding:1em}aside{padding:1em;border-left:4px solid #777;background:#8882}a{color:inherit}</style></head><body>
-<h1>FOLIO — Product &amp; Engineering Contract</h1>
-<p><strong>Version:</strong> 1.0 • <strong>Created:</strong> 2026-10-29 • <strong>Status:</strong> Proposed product specification, not evidence of implementation or market validation • <strong>Owner:</strong> Repository owner</p>
-<aside><strong>Core mission:</strong> Transform unwieldy AI chat conversations into faithfully preserved, searchable, book-like collections of original exchanges. A user must be able to find the exact answer they remember without endless scrolling. FOLIO is not a generic chatbot or another chat sidebar.</aside>
+<title>Folio · Product and engineering contract 1.1</title>
+<style>
+:root{color-scheme:light dark;--ink:#183b35;--paper:#fffdf8;--tone:#984329;--line:#d9d9ca;--wash:#edf2ec;font:16px/1.65 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+body{max-width:56rem;margin:auto;padding:2.5rem clamp(1rem,4vw,3rem);overflow-wrap:anywhere}
+header{border-top:3px solid;padding:1.2rem 0}small,th{font-weight:650;color:var(--tone)}
+h1,h2,h3{font:normal 2rem/1.15 Georgia,serif;letter-spacing:-.02em}h1{font-size:clamp(2.6rem,6vw,4.75rem);margin:.35em 0}
+h2{border-top:1px solid var(--line);margin:1.5em 0 .4em;padding-top:.7em}h3{font-size:1.5rem}
+.lead{font:1.4rem/1.5 Georgia,serif}li{margin:.6rem 0}
+table{width:100%;border-collapse:collapse;font-size:.94rem}td,th{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:.6rem}
+td:first-child{font-weight:600;width:22%}code{background:var(--wash)}aside{background:var(--wash);padding:1rem 1.25rem;border-left:4px solid var(--tone)}a{color:inherit;text-underline-offset:.2em}
+@media(max-width:36rem){table,tbody,tr,td,th{display:block}td:first-child{width:auto}td{border:0;padding:.25rem 0}tr{border-bottom:1px solid var(--line);padding:.6rem 0}th{display:inline-block;font-size:.75rem;padding:.2rem;border:0}}
+@media(prefers-color-scheme:dark){:root{--ink:#e7eee7;--paper:#13221f;--tone:#ffac85;--line:#465c55;--wash:#223a34}}
+@media print{h2,tr{break-inside:avoid}h2{break-after:avoid}body{padding:0;font-size:11pt}}
+</style></head><body>
+<header>
+<small>FOLIO &nbsp; / &nbsp; PRODUCT AND ENGINEERING CONTRACT &nbsp; / &nbsp; 1.1</small>
+<h1>Find the answer you read.</h1>
+<p class="lead">A conversation becomes a book. Topics become chapters. Each exchange gets a page. You can return to the words that mattered, even after the chat closes.</p>
+<p>Originated October 29, 2026 · Revised December 17, 2026 · Reader preview 0.2.0</p>
+</header>
+<aside>First help a person find and reread an answer. Preserve its wording and context wherever the source allows. A later assistant may use passages the reader chooses. Folio must never regenerate missing text and present it as the original.</aside>
+<h2>The reader experience</h2>
+<p>Imagine a long debugging session. The first answer suggested a fix. Twelve exchanges later, a test showed why it failed. A week later you remember only the phrase “empty input.” Find it, read the question that prompted the answer, and keep the correction beside your own note. Both answers remain in their original order.</p>
+<table>
+<tr><th>View</th><th>Question it answers</th><th>What stays fixed</th></tr>
+<tr><td>Book</td><td>Where did we discuss this topic? Open the contents or search a phrase, then turn one exchange at a time.</td><td>Changing a chapter changes its label or boundaries. Page order stays intact.</td></tr>
+<tr><td>Conversation</td><td>What did each person actually say? Read the captured text from beginning to end.</td><td>Speaker, sequence, text and recorded version remain as captured. Study notes stay out of this view.</td></tr>
+<tr><td>Study</td><td>Which answers do I want to revisit? Star messages or attach notes and follow a page number back to context.</td><td>A note points to one message in one snapshot, even when two replies are identical.</td></tr>
+</table>
+<h2>What the preview promises</h2>
+<p>The Chrome panel still handles live navigation on claude.ai. Saving a book requires a separate choice. The panel names the chat and counts loaded messages before download. A changed revision, active reply or empty capture stops the save. Previously seen but unloaded messages stay out of the file.</p>
+<p>A book is a portable, unencrypted JSON file. The reader runs locally with no account. Each exchange initially forms a chapter. Readers merge adjacent chapters into topics, split at page boundaries, rename chapters and search messages or notes by speaker. Saving edits produces a new file. A standalone HTML copy includes personal stars and notes only by choice.</p>
+<p><strong>Two different fidelity checks matter.</strong> The reader can verify that the captured text survived a JSON round trip. Only comparison with a live source can establish what the capture missed. A checksum cannot establish completeness or authorship. A DOM transcription can lose structure, spacing and link destinations. Message dates, rich citations, other branch versions, images and attachments are outside this preview.</p>
+<h3>Identity and privacy</h3>
+<ul>
+<li>Use the conversation ID for origin, the SHA-256 of the canonical source object for the capture, and a zero-based index for a message within it. The capture time belongs to that object. A new capture creates a separate snapshot. Keep notes and chapter boundaries outside the digest.</li>
+<li>Keep live jump rules separate. A page number identifies a place in a fixed file. It cannot confirm a jump in a changing conversation.</li>
+<li>Reject malformed references, unsupported versions and damaged sources before replacing an open book. Limit files to 8 MiB and 5,000 messages. Treat imported text as untrusted, including titles and notes.</li>
+<li>Store no automatic transcript library. Erasing extension data clears settings, bookmarks and live indexes. Close reader tabs and delete files separately.</li>
+</ul>
+<h3>What would justify the next release?</h3>
+<ol>
+<li>Compare actual live captures with consented, disposable chats. Record losses by content type, including code whitespace, repeated replies, edited turns and partial loading. Keep private chat data out of public test evidence.</li>
+<li>Measure time and first-choice accuracy on the tasks in section 9. Have readers find the original answer and the later correction separately. Report wrong-version and missing-message failures alongside speed.</li>
+<li>Before adding a bookshelf, prove that a reader can reopen work from a file, carry notes through chapter changes and distinguish independently captured versions. Next priorities are passage highlights, stronger source imports and chapter continuation across snapshots.</li>
+</ol>
+<p>The numbered sections below retain the wider roadmap. P1 is partially implemented. Live compatibility, usability comparisons, willingness to pay and the P2 and P3 capabilities remain unproven.</p>
 <h2>1. User problem, initial market, measurable success</h2>
 <p>The founding pain point is attempting to find a valuable original answer buried hundreds of messages back in a commercial AI chat. Search is often insufficient, long scrolling is tedious, and prompting the model to regenerate the answer loses wording, structure, nuance, and provenance. Initial audience: AI power users, software builders, students, researchers and long-term project owners with large conversations.</p>
 <p><strong>Human value:</strong> Find, reopen, read, bookmark and organize exact original exchanges. <strong>Later AI value:</strong> selectively rehydrate relevant, source-linked history into bounded context packets. Do not sacrifice human usefulness to build an elaborate memory engine first.</p>
-<p><strong>Competitive baseline:</strong> Ophel Atlas and TidyChats already offer navigation, outlines, search, bookmarks, folders and exports. Other chat navigation extensions exist. These are commodity entry features. FOLIO's <em>hypothesized</em> differentiator is the durable conversation-to-book experience: faithful archive, user-editable topical chapters, original chronology, cross-book connections, decision histories and intelligent retrieval. Never claim that a feature is novel, exclusive or superior without a test.</p>
+<p><strong>Competitive baseline, checked December 17, 2026.</strong> <a href="https://ophel.app/">Ophel</a> describes live outlines, folders and cross-site search. <a href="https://tidychats.com/">TidyChats</a> advertises search by speaker, organization and export. The question for Folio is whether readers can return to a specific exchange and its corrections more reliably with portable books and editable chapters. These are published offerings. No comparative performance result is available.</p>
 <p><strong>Market velocity:</strong> evaluate both present competitive coverage and how quickly incumbents could replicate or saturate this workflow. That is distinct from our engineering delivery speed. Check official competitor changelogs/offerings before each material scope expansion.</p>
 <h2>2. Immutable product principles</h2>
 <ol><li><strong>Originals first:</strong> preserved source messages are authoritative. Summaries, chapters, renderings and inferred decisions are derived, editable and versioned.</li><li><strong>Faithful means qualified:</strong> preserve exact accessible text and metadata where supplied; do not claim a complete archive if a provider omits messages, images, edits, attachments, timestamps or reasoning.</li><li><strong>One message, multiple structures:</strong> organize exchanges topically without erasing chronology; one source message may appear in multiple chapters and books without duplication of its canonical content.</li><li><strong>Local-first privacy:</strong> no sending conversation text to an external server or model without explicit, granular opt-in. Least-privilege host permissions.</li><li><strong>Durability:</strong> user-controlled export, backup and offline readability; no dependence on a live provider DOM once a verified archive has been imported.</li><li><strong>Honest operation:</strong> missing, blocked, truncated, unverified or partial ingestion must be visible. No invented original text or silent regeneration.</li><li><strong>Progressive enhancement:</strong> navigation without AI, archiving without cloud AI, optional semantic intelligence only after the basics are reliable.</li></ol>

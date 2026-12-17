@@ -107,6 +107,7 @@ article .tools { gap: .1rem; }
 .star { font-size: 1.35rem; line-height: 1.1; }
 .star[aria-pressed="true"] { color: var(--clay); }
 .prose, .note { white-space: pre-wrap; tab-size: 4; }
+mark { background: #f6da86; color: #182c25; }
 .prose { margin-top: .7rem; font: 1.26rem/1.72 var(--serif); }
 [data-role="human"] .prose { font: 500 1.05rem/1.65 system-ui, sans-serif; }
 .large .prose { font-size: 1.55rem; }
@@ -126,7 +127,7 @@ dialog .tools { justify-content: flex-end; margin-top: 1.5rem; }
   #welcome, #workspace { display: block; padding: 1rem; }
   .cover { width: 5rem; font-size: 3.2rem; margin: 0 0 2rem .6rem; }
   #rail { position: static; max-height: none; margin-bottom: .7rem; }
-  #chapters { max-height: 11rem; min-height: 0; }
+  #chapters { max-height: 13rem; min-height: 0; }
   #list-label { margin-top: .8rem; }
   .paper { padding: 1.2rem; }
   #modes button, button { font-size: .85rem; padding: .42rem .55rem; }

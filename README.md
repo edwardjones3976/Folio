@@ -1,19 +1,22 @@
-# Folio for claude.ai (P0)
+# Folio · From conversation to book
 
-Folio is a Chrome (Manifest V3) extension that adds a side panel to an open
-claude.ai conversation. It shows an outline of the conversation, jumps to and
-highlights an original message, searches the loaded messages, and keeps local
-bookmarks to specific messages. Everything stays in your browser.
+Find the answer you remember without asking Claude to write it again.
+Use the Chrome side panel to jump back to a message, or save the loaded
+text as a book you can read after the chat is closed.
 
-This is the P0 release defined in [`docs/PRODUCT-SPEC.html`](docs/PRODUCT-SPEC.html):
-one platform (claude.ai), navigation basics only. Outline, jump, bookmark and
-search features for claude.ai already exist in other extensions (for example
-Ophel Atlas, Claude Navigator, Threadline and the AI Toolbox Claude module).
-Folio makes no claim that these features are new or better. The P0 goal is
-basics that are honest about what they cover.
+**0.2.0 is a preview.** A conversation becomes a book, each exchange becomes
+a page, and you decide where topics begin. The captured text stays separate
+from chapter names, stars and notes. The [product specification](docs/PRODUCT-SPEC.html)
+describes the longer-term design and the limits of this first reader.
 
-> **Verification status.** Every automated test runs against **synthetic**
-> pages modelled on claude.ai (see [`fixtures/claude/`](fixtures/claude/README.md)).
+**Try it without an account.** Run `npm run build`, open `dist/reader.html`
+in Chrome and choose **Read a sample**. Try five exchanges on binary search.
+Turn to page two, start a new chapter and open Study to see the example note.
+
+![Folio Book view with a sample binary search conversation and four chapters](previews/reader.png)
+
+> **Verification status.** Automated browser tests use a local sample and
+> [synthetic Claude pages](fixtures/claude/README.md).
 > Folio has **not** been checked on live claude.ai: the live-browser state is
 > **UNKNOWN**. If claude.ai's real markup differs from the model, Folio says
 > "No messages were recognized" instead of guessing.
@@ -33,8 +36,9 @@ table below describes what is built.
 | Coverage indicators | working | Reports loading indicators, a conversation that starts mid-way, edited/retried versions (only the shown version is indexed), messages without readable text, messages removed from the page by virtualization, and fallback detection. |
 | Settings | working | Enable/disable on claude.ai, theme (system, light, dark, high contrast), text size, inspect stored data, download it as JSON, erase bookmarks or everything (including what Folio has indexed in open claude.ai tabs). |
 | Keyboard access | working | See [Keyboard](#keyboard). All controls are native buttons, inputs and ARIA tabs with labels; results are announced in a live region. |
-| Chapters | partial | Deterministic structure only (exchanges and reply headings). No topic detection and no user-edited chapters. |
-| Archive, book view, export of conversations | not_implemented | Planned for P1. |
+| Portable books | partial | Save currently loaded text on request. Reopen a Folio JSON file offline, search messages and notes, filter by speaker and export standalone HTML. No provider history import or complete archive. |
+| Chapters | partial | Each exchange starts a chapter. Rename, merge and split at page boundaries. No automatic topic inference or cross-book links. |
+| Study | partial | Star whole messages and add personal notes. Follow the page number to recover the surrounding exchange. Passage-level highlighting is pending. |
 | Other chat sites | not_implemented | claude.ai only. |
 
 When the page cannot be used, the panel marks outline, jump and search as
@@ -81,8 +85,13 @@ All code ships in the package; nothing is loaded remotely.
     editing bookmarks never removes them. Deleting a bookmark removes every
     stored record with that bookmark's id, so an ignored duplicate cannot take
     its place; records with other ids stay until an erase.
-  - Nothing else. Conversation text otherwise stays in memory while the page is
-    open and is gone when the tab closes.
+  - The live index stays in tab memory. Folio does not automatically store transcripts.
+- **Books are separate files.** Only after you confirm a download does the panel
+  request loaded message text. The unencrypted JSON includes the conversation ID,
+  title, capture time, shown versions, coverage warnings and text. Edited copies
+  include your chapter titles, notes and stars. Reader tabs hold opened files in
+  memory. Close the tabs and delete files separately, including any synced copies.
+  Erasing extension storage or uninstalling cannot remove them.
 - **Inspect, export and delete.** Settings, then Stored data shows exactly what is
   stored, unfiltered, and can download it as JSON. Erase bookmarks removes the
   bookmarks. Erase all Folio data removes everything stored and also empties the
@@ -90,6 +99,15 @@ All code ships in the package; nothing is loaded remotely.
   and no longer loaded. That index stays empty until you choose **Re-index this
   page** or the tab moves to another page. Removing the extension also removes
   its storage.
+
+## Try a tested build
+
+Open a successful [Folio checks run](https://github.com/edwardjones3976/Folio/actions/workflows/test.yml)
+on `main`. Download **Folio-unpacked** from Artifacts and extract the ZIP.
+The folder containing `manifest.json` is ready for **Load unpacked**. For the
+reader alone, open `reader.html` in the extracted folder. Keep its script and
+stylesheet alongside it. **Folio-previews** contains screenshots taken in
+Chrome using synthetic content. If artifacts expire, build from source below.
 
 ## Install from source
 
@@ -109,11 +127,47 @@ npm run build          # same as: node src/tools/build.mjs  ->  dist/
 
 **Update:** rebuild, then click the reload icon on Folio's card in
 `chrome://extensions` and reload claude.ai tabs.
-**Rollback:** check out the previous commit, rebuild, and reload the extension.
+**Rollback:** to return to the earlier navigation-only version, check out
+`b000f3e`, rebuild and reload the extension. Keep your JSON books for a
+reader that supports them.
 **Uninstall:** remove Folio in `chrome://extensions`. This deletes its stored
 data. To keep a copy first, use Settings, then Download stored data (JSON).
 
-## Using Folio
+## Save and reopen a book
+
+1. In the side panel, choose **Outline → Save book**. Check the chat title and
+   number of messages, then choose **Download book**. If a reply is streaming,
+   wait for it to finish. A changed chat or index requires a fresh confirmation.
+2. Choose **Open book** and select the downloaded `.folio.json` file. The reader
+   also runs from the built folder without installing the extension. Settings
+   exports and third-party chat exports are different formats.
+3. **Book** shows one exchange at a time. Use ← and → to turn pages. Merge
+   related pages with the previous chapter, rename it, or start a chapter at a
+   later page. **Conversation** keeps the captured order and speaker labels.
+   **Study** collects stars and notes. A page link returns to its exact exchange.
+4. Press `/` to search the open file. Every word or quoted phrase must occur
+   in one message or one note. Select a speaker to narrow the results. The
+   result opens the corresponding page and highlights the first search term.
+5. Choose **Save copy** to keep edits. The original file stays untouched. Use
+   **Export HTML** for a script-free reading or printing copy with a linked
+   contents list. Chapter titles and source details are included. Notes and
+   stars are excluded unless you opt in. Only JSON reopens for editing.
+
+**Coverage matters.** A book contains the text Folio could extract from the
+loaded page, in display order. The live search can also find previously seen
+messages that have scrolled out of the page. Those are excluded from the file
+and counted separately. Branches retain only the version shown. Images,
+attachments, artifacts, hidden content, message timestamps and original rich
+formatting are outside this preview. Code indentation is retained where the
+page supplies it. Check important passages against the original chat.
+
+Files are limited to 8 MiB and 5,000 messages. Each file carries a SHA-256
+checksum over its captured source including metadata. Reopening verifies that
+checksum and validates chapter boundaries and note references. This detects
+accidental source changes. Anyone who changes a file can recompute the checksum,
+so it cannot prove who wrote a message or whether a capture is complete.
+
+## Using the side panel
 
 - **Outline:** click an entry to jump to the prompt, or a heading to jump to that
   heading in Claude's reply. ☆ bookmarks Claude's reply in that exchange (or the
@@ -196,9 +250,11 @@ have **not** been verified on live claude.ai for this build.
 npm test               # node src/tools/build.mjs && node --test --test-concurrency=1 "tests/**/*.test.ts"
 npm run test:unit      # logic only, no browser
 npm run test:browser   # real Chrome
+npx --yes -p typescript@5.9.3 tsc -p tsconfig.json  # optional strict type check
 ```
 
-- `tests/unit/`: text and digest handling, search, outline grouping, coverage,
+- `tests/unit/`: book round trips, source integrity, reader navigation, hostile
+  input, HTML escaping, note privacy, text and digest handling, search, outline grouping, coverage,
   virtualization merge (including windows of identical messages), anchor
   resolution (identical messages, partial pages, conflicting neighbours, the
   strict two-sided rule for first and latest messages, short messages, anchors
@@ -217,12 +273,16 @@ npm run test:browser   # real Chrome
   whose text changed, an element reused for an identical earlier reply, keys
   renumbered by earlier messages loading, a window that slid back onto an
   identical older exchange), layout drift, unrecognized, no
-  conversation, and a 500-message conversation with virtualization.
+  conversation, a 500-message conversation with virtualization, and capture
+  with hidden controls, code, version changes and unloaded text.
 - `tests/browser/extension.test.ts`: loads the built `dist/` extension into Chrome
   and drives the real side panel (opened as a tab pinned with `?tabId=`) through
-  the P0 stories: open, jump (including identical exchanges, a single message,
+  book download, offline editing, reimport and damaged files. It opens the sample
+  from disk and checks chapter edits, notes, search and narrow widths. It also
+  tests the live navigation tools on fixtures, including jumps to identical
+  exchanges, a single message,
   a list drawn before the page changed, and a window that slid onto identical
-  exchanges), keyboard use, find, bookmark
+  exchanges. It covers keyboard use, find, bookmark
   (including a live update during an edit, and a bookmark that cannot be
   confirmed), settings, erase (including a direct check that the content
   script's index is empty afterwards), unusable pages and network silence.
@@ -240,7 +300,7 @@ executable.
 
 - **Live claude.ai is unverified (UNKNOWN).** The adapter is modelled on described
   markup, not checked on a live account. [`docs/MANUAL-LIVE-CHECK.html`](docs/MANUAL-LIVE-CHECK.html)
-  describes the manual check that is still to do. The latest completion report
+  describes the manual check that is still to do. The historical P0 report
   is [`docs/P0-COMPLETION-REPORT.html`](docs/P0-COMPLETION-REPORT.html).
 - A bookmark of the first message Folio knew, or of the latest message, is
   never exact: it shows "Not confirmed" and Open does not jump, even after the
@@ -296,8 +356,8 @@ executable.
   whitespace, so code indentation is not preserved in snippets.
 - Version switchers are recognized only as a leaf `N / M` text next to a button
   inside a turn container.
-- No conversation archive: search covers the current page session only.
-- Chapters are `partial` (exchanges and headings only).
+- Book files are snapshots. There is no automatic library, history merge,
+  cross-book search, Markdown or EPUB export, or AI context transfer.
 - The panel follows the active tab of its window. Opening a bookmark from a page
   that is not claude.ai opens a new tab.
 - Two panels in different windows editing bookmarks at the same moment could
@@ -307,11 +367,8 @@ executable.
   so. Download stored data to keep a copy, then use Erase bookmarks.
 - Not covered by automation: the real side-panel container and toolbar click (the
   tests check the panel behavior setting and drive `sidepanel.html` in a tab),
-  screen-reader output, visual appearance of themes, whether the JSON download
-  reaches disk, and Chrome versions other than 156.
-- No TypeScript type-check was run for this build. Sources use only erasable
-  syntax and run through Node's type stripping; `tsconfig.json` is provided for
-  `tsc --noEmit` once TypeScript is available.
+  screen-reader output, visual appearance of themes, settings export to disk
+  and compatibility across all supported Chrome versions.
 - The timed comparison against claude.ai's own navigation and competing
   extensions (spec section 10, step 6) has not been run: UNKNOWN.
 
@@ -322,6 +379,7 @@ manifest.json            MV3 manifest (copied into dist/)
 src/adapters/            site adapter interface and the claude.ai adapter
 src/content/             content script: extraction, live index, jump/highlight
 src/sidepanel/           side panel UI
+src/reader/              offline views, chapter editing, navigation and sample
 src/background/          service worker (opens the panel from the toolbar)
 src/shared/              provider-neutral logic: search, anchors, coverage, storage
 src/tools/               zero-dependency bundler, build and icon scripts

@@ -173,6 +173,10 @@ describe('portable books (synthetic)', () => {
       await setText('query', '"trace this"');
       await reader.evaluate(() => document.querySelector<HTMLButtonElement>('.hit')!.click());
       assert.equal(await reader.evaluate(() => document.activeElement?.id), 'message-3');
+      assert.equal(await reader.evaluate(() => document.querySelector('.note mark')?.textContent), 'trace this');
+      await setText('query', '"values[mid] < target:"');
+      await reader.evaluate(() => document.querySelector<HTMLButtonElement>('.hit')!.click());
+      assert.equal(await reader.evaluate(() => document.querySelector('.prose mark')?.textContent), 'values[mid] < target:');
       await press('export');
       assert.equal(await reader.evaluate(() => document.querySelector<HTMLInputElement>('#include-notes')!.checked), false);
       await press('cancel-export');
